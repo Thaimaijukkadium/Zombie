@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เกมตีซอมบี้หาข้อเท็จจริง (Zombie Hunter)</title>
+    <!-- Tailwind CSS for modern responsive UI styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for Cute Thai Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;700&family=Mitr:wght@400;600&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Mitr', sans-serif;
+            background: radial-gradient(circle, #2e1065 0%, #0c041d 100%);
+            touch-action: manipulation;
+            overflow-x: hidden;
+        }
+        
+        .header-title {
+            font-family: 'Chakra Petch', sans-serif;
+        }
+
+        /* Whack effect and hit markers */
+        .hit-effect {
+            animation: hitSplash 0.4s ease-out forwards;
+        }
+
+        @keyframes hitSplash {
+            0% { transform: scale(0.5); opacity: 1; }
+            100% { transform: scale(1.5); opacity: 0; }
+        }
+
+        /* Shake animation for incorrect answers */
+        .shake {
+            animation: shakeScreen 0.4s ease-in-out;
+        }
+
+        @keyframes shakeScreen {
+            0%, 100% { transform: translate(0, 0); }
+            10%, 30%, 50%, 70%, 90% { transform: translate(-8px, 4px); }
+            20%, 40%, 60%, 80% { transform: translate(8px, -4px); }
+        }
+
+        /* Zombie Animation states */
+        .zombie-container {
+            perspective: 1000px;
+        }
+
+        .zombie {
+            transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s;
+            transform: translateY(120%) scale(0.7);
+            opacity: 0;
+        }
+
+        .zombie.up {
+            transform: translateY(0) scale(1);
+            opacity: 1;
+        }
+
+        .zombie.whacked {
+            transform: translateY(100%) rotate(15deg) scale(0.8);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* Glowing text effect for high readability */
+        .bubble-glow {
+            box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.6), 0 8px 10px -6px rgba(0, 0, 0, 0.6);
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+        }
+
+        /* Hammer custom cursor for desktop users */
+        @media (min-width: 768px) {
+            .game-board {
+                cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 512 512'><path fill='%23f59e0b' d='M443.3 83.1l-54.4-54.4c-12.5-12.5-32.8-12.5-45.3 0L242.9 129.4l45.3 45.3 100.7-100.7 54.4 54.4-100.7 100.7 45.3 45.3 100.7-100.7c12.5-12.5 12.5-32.8 0-45.3zM220.3 152L29.7 342.6c-12.5 12.5-12.5 32.8 0 45.3l54.4 54.4c12.5 12.5 32.8 12.5 45.3 0L320 251.7 220.3 152z'/></svg>") 16 16, auto;
+            }
+            .game-board:active {
+                cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 512 512' style='transform: rotate(-30deg);'><path fill='%23ef4444' d='M443.3 83.1l-54.4-54.4c-12.5-12.5-32.8-12.5-45.3 0L242.9 129.4l45.3 45.3 100.7-100.7 54.4 54.4-100.7 100.7 45.3 45.3 100.7-100.7c12.5-12.5 12.5-32.8 0-45.3zM220.3 152L29.7 342.6c-12.5 12.5-12.5 32.8 0 45.3l54.4 54.4c12.5 12.5 32.8 12.5 45.3 0L320 251.7 220.3 152z'/></svg>") 16 16, auto;
+            }
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-between min-h-screen p-2 md:p-4 select-none">
+
+    <!-- GAME CONTAINER -->
+    <div id="main-container" class="relative w-full max-w-4xl bg-slate-900/85 backdrop-blur-md rounded-3xl border-4 border-purple-500 shadow-2xl shadow-purple-950/50 flex flex-col overflow-hidden my-auto p-4 md:p-6">
+        
+        <!-- START SCREEN -->
+        <div id="start-screen" class="absolute inset-0 z-30 flex flex-col items-center justify-center bg-slate-950/95 p-6 text-center">
+            
+            <!-- Custom Cartoon Zombie Banner (SVG Illustration) -->
+            <div class="w-full max-w-md mb-6 rounded-2xl overflow-hidden border-4 border-amber-400 shadow-lg shadow-amber-500/20 bg-slate-900 relative">
+                <!-- Cover SVG of Cute Zombies popping out -->
+                <svg viewBox="0 0 500 250" class="w-full h-48 md:h-56 object-cover bg-gradient-to-b from-indigo-950 via-slate-900 to-emerald-950">
+                    <!-- Spooky full moon -->
+                    <circle cx="410" cy="70" r="35" fill="#fef08a" opacity="0.8" class="animate-pulse" />
+                    <circle cx="395" cy="60" r="8" fill="#fde047" opacity="0.4" />
+                    <circle cx="425" cy="80" r="12" fill="#fde047" opacity="0.4" />
+                    
+                    <!-- Ground hills -->
+                    <path d="M0 250 Q100 180 250 220 T500 210 L500 250 L0 250 Z" fill="#064e3b" />
+                    <path d="M0 250 Q150 200 350 240 T500 230 L500 250 L0 250 Z" fill="#022c22" />
+                    
+                    <!-- Tombstones -->
+                    <path d="M70 210 L70 160 Q85 145 100 160 L100 210 Z" fill="#475569" stroke="#334155" stroke-width="2" />
+                    <line x1="85" y1="170" x2="85" y2="195" stroke="#334155" stroke-width="2" />
+                    <line x1="77" y1="178" x2="93" y2="178" stroke="#334155" stroke-width="2" />
+
+                    <path d="M400 230 L400 185 Q412 172 425 185 L425 230 Z" fill="#334155" />
+
+                    <!-- Left Cute Green Zombie -->
+                    <g transform="translate(110, 110) scale(1.1)">
+                        <!-- Head -->
+                        <rect x="20" y="20" width="40" height="40" rx="10" fill="#4ade80" stroke="#166534" stroke-width="2" />
+                        <!-- Eye -->
+                        <circle cx="35" cy="35" r="8" fill="#ffffff" stroke="#166534" stroke-width="1.5" />
+                        <circle cx="35" cy="35" r="3" fill="#ea580c" />
+                        <circle cx="48" cy="35" r="5" fill="#ffffff" stroke="#166534" stroke-width="1.5" />
+                        <circle cx="48" cy="35" r="1.5" fill="#1e293b" />
+                        <!-- Hair -->
+                        <path d="M22 20 L26 12 L30 20 L34 10 L38 20" stroke="#166534" stroke-width="2" fill="none" />
+                        <!-- Teeth -->
+                        <rect x="28" y="50" width="4" height="4" fill="#ffffff" />
+                        <rect x="38" y="50" width="4" height="4" fill="#ffffff" />
+                        <path d="M25 50 Q35 55 45 50" stroke="#166534" stroke-width="2" fill="none" />
+                        <!-- Hands reaching out -->
+                        <path d="M10 50 Q2 45 5 40 Q8 38 12 45" fill="#4ade80" stroke="#166534" stroke-width="1.5" />
+                        <path d="M10 50 L20 48" stroke="#166534" stroke-width="2" />
+                    </g>
+
+                    <!-- Center Main Zombie -->
+                    <g transform="translate(210, 80) scale(1.4)">
+                        <!-- Head -->
+                        <rect x="20" y="20" width="45" height="45" rx="12" fill="#2dd4bf" stroke="#0f766e" stroke-width="2.5" />
+                        <!-- Brain peaking out -->
+                        <path d="M28 20 C28 10 38 10 38 20 C38 10 48 10 48 20" fill="#f472b6" stroke="#be185d" stroke-width="2" />
+                        <!-- Big Eye -->
+                        <circle cx="42" cy="40" r="11" fill="#ffffff" stroke="#0f766e" stroke-width="2" />
+                        <circle cx="42" cy="40" r="4" fill="#d97706" />
+                        <circle cx="40" cy="38" r="1.5" fill="#ffffff" />
+                        <!-- Dumb smile -->
+                        <path d="M30 55 Q42 62 50 52" fill="none" stroke="#0f766e" stroke-width="2.5" />
+                        <rect x="35" y="54" width="4" height="4" fill="#ffffff" stroke="#0f766e" />
+                        <!-- Cheek -->
+                        <circle cx="26" cy="46" r="3" fill="#f43f5e" opacity="0.5" />
+                    </g>
+
+                    <!-- Right Purple Monster Zombie -->
+                    <g transform="translate(310, 115) scale(1.05)">
+                        <!-- Head -->
+                        <rect x="20" y="20" width="42" height="42" rx="10" fill="#c084fc" stroke="#6b21a8" stroke-width="2" />
+                        <!-- Bolts -->
+                        <rect x="14" y="36" width="6" height="10" fill="#64748b" />
+                        <rect x="62" y="36" width="6" height="10" fill="#64748b" />
+                        <!-- Stitched Eye -->
+                        <circle cx="32" cy="36" r="7" fill="#ffffff" stroke="#6b21a8" stroke-width="1.5" />
+                        <circle cx="32" cy="36" r="2" fill="#111827" />
+                        <line x1="45" y1="30" x2="55" y2="40" stroke="#6b21a8" stroke-width="2" />
+                        <line x1="55" y1="30" x2="45" y2="40" stroke="#6b21a8" stroke-width="2" />
+                        <!-- Mouth stitched -->
+                        <line x1="28" y1="52" x2="54" y2="52" stroke="#6b21a8" stroke-width="2" />
+                        <line x1="34" y1="48" x2="34" y2="56" stroke="#6b21a8" stroke-width="1.5" />
+                        <line x1="42" y1="48" x2="42" y2="56" stroke="#6b21a8" stroke-width="1.5" />
+                        <line x1="50" y1="48" x2="50" y2="56" stroke="#6b21a8" stroke-width="1.5" />
+                    </g>
+
+                    <!-- Spooky Bats -->
+                    <path d="M180 50 Q190 40 200 50 Q205 45 210 52 Q200 55 195 50 Q190 60 180 50 Z" fill="#000" />
+                    <path d="M240 35 Q247 27 255 35 Q259 31 263 37 Q255 40 251 35 Q247 43 240 35 Z" fill="#000" />
+                </svg>
+            </div>
+
+            <h1 class="header-title text-4xl md:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-green-400 via-amber-300 to-yellow-500 mb-2 drop-shadow-md">
+                ตีซอมบี้หาข้อเท็จจริง
+            </h1>
+            <p class="text-purple-300 text-sm md:text-base max-w-md mb-6">
+                ฝึกสมองแยกแยะระหว่าง <span class="text-emerald-400 font-bold">"ข้อเท็จจริง"</span> และ <span class="text-rose-400 font-bold">"ข้อคิดเห็น"</span> พิชิตเหล่าซอมบี้สุดป่วนให้ทันเวลา!
+            </p>
+
+            <!-- Mini How-to-play -->
+            <div class="grid grid-cols-2 gap-4 max-w-sm mb-8 text-xs md:text-sm">
+                <div class="bg-emerald-950/50 border border-emerald-500/30 p-3 rounded-xl text-emerald-200">
+                    <span class="block text-xl mb-1">🟢</span>
+                    <strong class="text-emerald-300">ตีข้อเท็จจริง</strong><br>ได้ <span class="text-emerald-400 font-bold">+10 คะแนน</span>
+                </div>
+                <div class="bg-rose-950/50 border border-rose-500/30 p-3 rounded-xl text-rose-200">
+                    <span class="block text-xl mb-1">🔴</span>
+                    <strong class="text-rose-300">หลีกเลี่ยงข้อคิดเห็น</strong><br>ถ้าตีผิดจะ <span class="text-rose-400 font-bold">-5 คะแนน</span>
+                </div>
+            </div>
+
+            <button id="btn-start" class="px-8 py-4 bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-extrabold text-xl md:text-2xl rounded-2xl shadow-xl shadow-amber-500/30 transform hover:scale-105 transition active:scale-95 border-b-4 border-amber-700">
+                <i class="fa-solid fa-play mr-2"></i>เริ่มตามล่าซอมบี้!
+            </button>
+        </div>
+
+        <!-- PLAYING INTERFACE -->
+        <!-- Stats Bar -->
+        <div class="flex items-center justify-between bg-slate-950/80 p-3 rounded-2xl border border-purple-500/30 mb-4 md:mb-6">
+            <!-- Score Board -->
+            <div class="flex items-center space-x-3">
+                <div class="bg-emerald-500/10 p-2 rounded-xl border border-emerald-500/20 text-emerald-400 text-sm md:text-base">
+                    <span class="font-bold text-slate-300">คะแนน:</span> 
+                    <span id="score-display" class="font-extrabold text-2xl md:text-3xl text-emerald-400 ml-1">0</span>
+                </div>
+                <!-- Correct/Wrong mini stats -->
+                <div class="hidden sm:flex flex-col text-xs text-slate-400">
+                    <span>ตีถูก: <span id="stat-correct" class="text-emerald-400 font-bold">0</span></span>
+                    <span>ตีผิด: <span id="stat-incorrect" class="text-rose-400 font-bold">0</span></span>
+                </div>
+            </div>
+
+            <!-- Title (Center) -->
+            <div class="hidden md:block text-center">
+                <h2 class="header-title text-xl font-bold text-amber-400">แยกข้อเท็จจริง</h2>
+                <p class="text-xs text-slate-400">ตีเฉพาะซอมบี้ที่มีประโยคเป็นความจริงจริงแท้</p>
+            </div>
+
+            <!-- Timer Board -->
+            <div class="flex items-center space-x-3">
+                <div id="timer-box" class="bg-amber-500/10 p-2 rounded-xl border border-amber-500/20 text-amber-400 text-sm md:text-base flex items-center">
+                    <i class="fa-solid fa-hourglass-half mr-2 animate-pulse text-amber-500 text-lg"></i>
+                    <span class="font-bold text-slate-300 mr-1">เวลา:</span>
+                    <span id="timer-display" class="font-extrabold text-2xl md:text-3xl text-amber-400">120</span> <span class="ml-1 text-xs text-slate-400">วิ</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Instructions Ribbon -->
+        <div class="text-center mb-4 bg-purple-950/40 p-2 rounded-lg border border-purple-800/30">
+            <p class="text-xs md:text-sm text-yellow-300">
+                <i class="fa-solid fa-circle-info mr-1 text-amber-400"></i>
+                <span class="font-bold">กติกา:</span> ข้อเท็จจริง <span class="text-emerald-400 font-bold">+10</span> | ข้อคิดเห็น <span class="text-rose-400 font-bold">-5</span>
+            </p>
+        </div>
+
+        <!-- MAIN GAME BOARD (6 Holes Grid with Outer Wrappers to allow text overflow but with generous gap) -->
+        <div class="game-board grid grid-cols-2 md:grid-cols-3 gap-y-16 gap-x-4 md:gap-y-20 md:gap-x-6 p-4 md:p-6 bg-gradient-to-b from-green-950/40 to-slate-900/60 rounded-2xl border border-green-800/30 flex-grow relative">
+            
+            <!-- Hole Wrapper 1 -->
+            <div class="hole-wrapper relative flex flex-col justify-end" data-hole="0">
+                <!-- Speech Bubble (Placed outside overflow-hidden for visibility) -->
+                <div class="zombie-speech-bubble opacity-0 scale-75 pointer-events-none absolute -top-14 left-1/2 transform -translate-x-1/2 w-40 sm:w-44 md:w-48 bg-slate-950 text-slate-100 text-[10px] sm:text-xs p-2 rounded-xl text-center font-bold bubble-glow border-2 border-purple-500 z-20 transition-all duration-300">
+                    ข้อความทดสอบ
+                </div>
+                <!-- Hole Mask Container (Keeps zombie body hidden underneath) -->
+                <div class="zombie-container relative aspect-[4/3] bg-amber-950/15 rounded-b-full border-b-8 border-amber-900/60 flex items-end justify-center overflow-hidden">
+                    <div class="zombie absolute bottom-0 w-28 h-32 md:w-32 md:h-36 flex flex-col items-center justify-end">
+                        <!-- SVG injected here -->
+                    </div>
+                    <div class="absolute bottom-0 inset-x-0 h-6 bg-gradient-to-t from-emerald-950 to-amber-900/40 rounded-t-full border-t border-emerald-800/40 pointer-events-none"></div>
+                </div>
+            </div>
+
+            <!-- Hole Wrapper 2 -->
+            <div class="hole-wrapper relative flex flex-col justify-end" data-hole="1">
+                <div class="zombie-speech-bubble opacity-0 scale-75 pointer-events-none absolute -top-14 left-1/2 transform -translate-x-1/2 w-40 sm:w-44 md:w-48 bg-slate-950 text-slate-100 text-[10px] sm:text-xs p-2 rounded-xl text-center font-bold bubble-glow border-2 border-purple-500 z-20 transition-all duration-300">
+                    ข้อความทดสอบ
+                </div>
+                <div class="zombie-container relative aspect-[4/3] bg-amber-950/15 rounded-b-full border-b-8 border-amber-900/60 flex items-end justify-center overflow-hidden">
+                    <div class="zombie absolute bottom-0 w-28 h-32 md:w-32 md:h-36 flex flex-col items-center justify-end"></div>
+                    <div class="absolute bottom-0 inset-x-0 h-6 bg-gradient-to-t from-emerald-950 to-amber-900/40 rounded-t-full border-t border-emerald-800/40 pointer-events-none"></div>
+                </div>
+            </div>
+
+            <!-- Hole Wrapper 3 -->
+            <div class="hole-wrapper relative flex flex-col justify-end" data-hole="2">
+                <div class="zombie-speech-bubble opacity-0 scale-75 pointer-events-none absolute -top-14 left-1/2 transform -translate-x-1/2 w-40 sm:w-44 md:w-48 bg-slate-950 text-slate-100 text-[10px] sm:text-xs p-2 rounded-xl text-center font-bold bubble-glow border-2 border-purple-500 z-20 transition-all duration-300">
+                    ข้อความทดสอบ
+                </div>
+                <div class="zombie-container relative aspect-[4/3] bg-amber-950/15 rounded-b-full border-b-8 border-amber-900/60 flex items-end justify-center overflow-hidden">
+                    <div class="zombie absolute bottom-0 w-28 h-32 md:w-32 md:h-36 flex flex-col items-center justify-end"></div>
+                    <div class="absolute bottom-0 inset-x-0 h-6 bg-gradient-to-t from-emerald-950 to-amber-900/40 rounded-t-full border-t border-emerald-800/40 pointer-events-none"></div>
+                </div>
+            </div>
+
+            <!-- Hole Wrapper 4 -->
+            <div class="hole-wrapper relative flex flex-col justify-end" data-hole="3">
+                <div class="zombie-speech-bubble opacity-0 scale-75 pointer-events-none absolute -top-14 left-1/2 transform -translate-x-1/2 w-40 sm:w-44 md:w-48 bg-slate-950 text-slate-100 text-[10px] sm:text-xs p-2 rounded-xl text-center font-bold bubble-glow border-2 border-purple-500 z-20 transition-all duration-300">
+                    ข้อความทดสอบ
+                </div>
+                <div class="zombie-container relative aspect-[4/3] bg-amber-950/15 rounded-b-full border-b-8 border-amber-900/60 flex items-end justify-center overflow-hidden">
+                    <div class="zombie absolute bottom-0 w-28 h-32 md:w-32 md:h-36 flex flex-col items-center justify-end"></div>
+                    <div class="absolute bottom-0 inset-x-0 h-6 bg-gradient-to-t from-emerald-950 to-amber-900/40 rounded-t-full border-t border-emerald-800/40 pointer-events-none"></div>
+                </div>
+            </div>
+
+            <!-- Hole Wrapper 5 -->
+            <div class="hole-wrapper relative flex flex-col justify-end" data-hole="4">
+                <div class="zombie-speech-bubble opacity-0 scale-75 pointer-events-none absolute -top-14 left-1/2 transform -translate-x-1/2 w-40 sm:w-44 md:w-48 bg-slate-950 text-slate-100 text-[10px] sm:text-xs p-2 rounded-xl text-center font-bold bubble-glow border-2 border-purple-500 z-20 transition-all duration-300">
+                    ข้อความทดสอบ
+                </div>
+                <div class="zombie-container relative aspect-[4/3] bg-amber-950/15 rounded-b-full border-b-8 border-amber-900/60 flex items-end justify-center overflow-hidden">
+                    <div class="zombie absolute bottom-0 w-28 h-32 md:w-32 md:h-36 flex flex-col items-center justify-end"></div>
+                    <div class="absolute bottom-0 inset-x-0 h-6 bg-gradient-to-t from-emerald-950 to-amber-900/40 rounded-t-full border-t border-emerald-800/40 pointer-events-none"></div>
+                </div>
+            </div>
+
+            <!-- Hole Wrapper 6 -->
+            <div class="hole-wrapper relative flex flex-col justify-end" data-hole="5">
+                <div class="zombie-speech-bubble opacity-0 scale-75 pointer-events-none absolute -top-14 left-1/2 transform -translate-x-1/2 w-40 sm:w-44 md:w-48 bg-slate-950 text-slate-100 text-[10px] sm:text-xs p-2 rounded-xl text-center font-bold bubble-glow border-2 border-purple-500 z-20 transition-all duration-300">
+                    ข้อความทดสอบ
+                </div>
+                <div class="zombie-container relative aspect-[4/3] bg-amber-950/15 rounded-b-full border-b-8 border-amber-900/60 flex items-end justify-center overflow-hidden">
+                    <div class="zombie absolute bottom-0 w-28 h-32 md:w-32 md:h-36 flex flex-col items-center justify-end"></div>
+                    <div class="absolute bottom-0 inset-x-0 h-6 bg-gradient-to-t from-emerald-950 to-amber-900/40 rounded-t-full border-t border-emerald-800/40 pointer-events-none"></div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- GAME OVER SCREEN (HIDDEN BY DEFAULT) -->
+        <div id="game-over-screen" class="absolute inset-0 z-20 hidden flex flex-col items-center justify-center bg-slate-950/95 p-6 text-center">
+            <h2 class="header-title text-4xl md:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-rose-400 to-amber-500 mb-2">
+                หมดเวลาการล่า!
+            </h2>
+            <p class="text-slate-400 text-sm md:text-base mb-6">ความเก่งของคุณสามารถประเมินผลคะแนนได้ดังนี้</p>
+            
+            <!-- Score Card -->
+            <div class="bg-slate-900 border-2 border-purple-500 p-6 rounded-2xl w-full max-w-sm mb-6 shadow-xl">
+                <div class="text-slate-400 text-xs md:text-sm font-bold uppercase tracking-wider mb-1">คะแนนรวมทั้งหมด</div>
+                <div id="final-score" class="text-5xl md:text-6xl font-extrabold text-yellow-400 tracking-tight mb-4">0</div>
+                
+                <div class="grid grid-cols-2 gap-2 text-xs border-t border-slate-800 pt-4 text-slate-300">
+                    <div class="text-left">
+                        <span class="text-slate-400">ตีข้อเท็จจริงถูกต้อง:</span> 
+                        <span id="final-correct" class="text-emerald-400 font-bold block text-lg">0 ครั้ง</span>
+                    </div>
+                    <div class="text-left border-l border-slate-800 pl-2">
+                        <span class="text-slate-400">ตีข้อคิดเห็นผิดพลาด:</span> 
+                        <span id="final-incorrect" class="text-rose-400 font-bold block text-lg">0 ครั้ง</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grade / Performance message -->
+            <p id="performance-feedback" class="text-amber-300 text-sm md:text-base font-bold max-w-md mb-8">
+                เยี่ยมมาก! คุณมีความเข้าใจในเรื่องแยกข้อเท็จจริงอย่างยอดเยี่ยม!
+            </p>
+
+            <button id="btn-restart" class="px-8 py-4 bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-extrabold text-xl md:text-2xl rounded-2xl shadow-xl shadow-emerald-500/30 transform hover:scale-105 transition active:scale-95 border-b-4 border-emerald-700">
+                <i class="fa-solid fa-rotate-right mr-2"></i>เล่นใหม่อีกครั้ง
+            </button>
+        </div>
+        
+    </div>
+
+    <!-- AUDIO TOGGLE BUTTON -->
+    <div class="mt-4 flex items-center space-x-2 text-slate-400 text-xs">
+        <button id="btn-sound" class="px-3 py-2 bg-slate-800/80 border border-slate-700 rounded-lg hover:text-white transition flex items-center">
+            <i id="sound-icon" class="fa-solid fa-volume-high mr-2 text-amber-500"></i> 
+            <span>เปิด/ปิดเสียง (Sound Settings)</span>
+        </button>
+    </div>
+
+    <script>
+        // --- GAME ASSETS & CONSTANTS ---
+        const FACTS = [
+            "ดวงอาทิตย์ขึ้นทางทิศตะวันออก",
+            "น้ำเดือดที่อุณหภูมิ 100 องศาเซลเซียส",
+            "ประเทศไทยตั้งอยู่ในทวีปเอเชีย",
+            "เสือเป็นสัตว์กินเนื้อ",
+            "คนเราหายใจเข้าเพื่อนำออกซิเจนเข้าสู่ร่างกาย",
+            "หนึ่งปีมี 12 เดือน",
+            "ปลาอาศัยอยู่และหายใจในน้ำ",
+            "น้ำแข็งละลายเมื่อได้รับความร้อน",
+            "โลกหมุนรอบตัวเองทำให้เกิดกลางวันและกลางคืน",
+            "วาฬเป็นสัตว์เลี้ยงลูกด้วยนม",
+            "กรุงเทพมหานครเป็นเมืองหลวงของประเทศไทย",
+            "มนุษย์มีหัวใจอยู่ข้างซ้ายของหน้าอก",
+            "แม่น้ำโขงไหลผ่านหลายประเทศในอาเซียน",
+            "ถ่านหินเป็นเชื้อเพลิงฟอสซิล",
+            "ใบไม้ส่วนใหญ่มีสีเขียวเพราะมีคลอโรฟิลล์",
+            "ภาษาไทยมีพยัญชนะทั้งหมด 44 ตัว",
+            "แมงมุมทุกชนิดมีขาจำนวน 8 ขา",
+            "ภูเขาเอเวอเรสต์เป็นภูเขาที่สูงที่สุดในโลก",
+            "แอปเปิ้ลเป็นผลไม้ที่มีเมล็ดอยู่ภายในลูก",
+            "เหล็กเป็นวัสดุที่สามารถนำไฟฟ้าและนำความร้อนได้",
+            "สุนัขเป็นสัตว์สี่ขาและจัดเป็นสัตว์เลี้ยงลูกด้วยนม",
+            "สูตรเคมีของน้ำบริสุทธิ์คือ H2O",
+            "ดวงจันทร์เป็นดาวบริวารเพียงดวงเดียวของโลก",
+            "ประเทศไทยมีทั้งหมด 77 จังหวัด",
+            "มดดำเป็นแมลงที่มีขาสามคู่ (หกขา)",
+            "เกลือทะเลมีรสเค็มเพราะมีโซเดียมคลอไรด์",
+            "แสงแดดเดินทางจากดวงอาทิตย์มาถึงโลกใช้เวลาประมาณ 8 นาที",
+            "วันพืชมงคลจัดขึ้นเพื่อเป็นสิริมงคลแก่เกษตรกรไทย",
+            "รุ้งกินน้ำเกิดขึ้นจากการหักเหและสะท้อนของแสงในหยดน้ำ",
+            "กรุงศรีอยุธยาเคยเป็นเมืองหลวงเก่าของประเทศไทย"
+        ];
+
+        const OPINIONS = [
+            "ส้มตำจานนี้เผ็ดเกินไป",
+            "ภาพยนตร์เรื่องนี้สนุกมาก",
+            "การเรียนออนไลน์น่าเบื่อกว่าเรียนที่ห้องเรียน",
+            "สีฟ้าเป็นสีที่สวยที่สุด",
+            "กรุงเทพฯ เป็นเมืองที่น่าอยู่ที่สุดในโลก",
+            "ฤดูหนาวดีกว่าฤดูร้อน",
+            "แมวเป็นสัตว์เลี้ยงที่น่ารักกว่าสุนัข",
+            "วิชาคณิตศาสตร์เข้าใจยากเกินไป",
+            "ชุดนี้ใส่แล้วดูผอมลงนะ",
+            "อาหารเพื่อสุขภาพมักจะไม่อร่อย",
+            "การเดินทางด้วยรถไฟฟ้ารวดเร็วและสะดวกที่สุด",
+            "คนที่มีรูปร่างสูงมักจะได้เปรียบคนอื่น",
+            "หนังสือเล่มนี้ดีเกินกว่าจะวางลงได้",
+            "การไปเที่ยวทะเลสนุกกว่าการไปเที่ยวภูเขา",
+            "เขาน่าจะเป็นคนใจดีนะ",
+            "ทุเรียนเป็นผลไม้ที่มีกลิ่นหอมชวนกินที่สุด",
+            "คุณครูโรงเรียนเราใจดีทุกคนแน่นอน",
+            "การสะสมแสตมป์เป็นงานอดิเรกที่มีประโยชน์ที่สุด",
+            "เด็กทุกคนน่าจะชอบเล่นวิดีโอเกมมากกว่าอ่านหนังสือ",
+            "วิชาภาษาไทยเรียนสนุกกว่าวิชาภาษาอังกฤษ",
+            "คนอายุเยอะน่าจะขับรถไม่เก่งเท่าคนหนุ่มสาว",
+            "การวาดภาพทิวทัศน์ง่ายกว่าการวาดภาพคนเหมือน",
+            "รถยนต์คันสีแดงจะวิ่งเร็วสะดุดตากว่าสีอื่น",
+            "ของเล่นโบราณน่าตื่นเต้นกว่าของเล่นสมัยใหม่",
+            "การตื่นแต่เช้าจะช่วยทำให้เป็นคนโชคดีตลอดทั้งวัน"
+        ];
+
+        // 3 Different Cute Zombie SVG Designs to randomise
+        const ZOMBIE_SVGS = [
+            // Zombie #1 - Cute Green Cyclops Zombie
+            `<svg viewBox="0 0 100 100" class="w-full h-full">
+                <!-- Head -->
+                <rect x="25" y="25" width="50" height="50" rx="15" fill="#4ade80" stroke="#15803d" stroke-width="3" />
+                <!-- Hair -->
+                <path d="M30 25 L35 15 L40 25 L45 12 L50 25 M55 25 L60 15 L65 25" stroke="#15803d" stroke-width="3" fill="none" />
+                <!-- Big central eye -->
+                <circle cx="50" cy="45" r="14" fill="#ffffff" stroke="#15803d" stroke-width="2" />
+                <circle cx="50" cy="45" r="6" fill="#f59e0b" />
+                <circle cx="48" cy="43" r="2" fill="#ffffff" />
+                <!-- Mouth with cute teeth -->
+                <path d="M38 62 Q50 68 62 62" stroke="#15803d" stroke-width="3" fill="none" />
+                <rect x="42" y="61" width="4" height="4" fill="#ffffff" />
+                <rect x="54" y="61" width="4" height="4" fill="#ffffff" />
+                <!-- Cheeks pink -->
+                <circle cx="33" cy="55" r="4" fill="#f43f5e" opacity="0.4" />
+                <circle cx="67" cy="55" r="4" fill="#f43f5e" opacity="0.4" />
+                <!-- Shirt -->
+                <path d="M30 75 L70 75 L80 100 L20 100 Z" fill="#8b5cf6" stroke="#5b21b6" stroke-width="2" />
+                <circle cx="50" cy="85" r="3" fill="#f59e0b" />
+                <circle cx="50" cy="95" r="3" fill="#f59e0b" />
+            </svg>`,
+            // Zombie #2 - Purple Cute Monster Zombie with bolts
+            `<svg viewBox="0 0 100 100" class="w-full h-full">
+                <!-- Bolts on sides -->
+                <rect x="18" y="45" width="8" height="10" rx="2" fill="#64748b" />
+                <rect x="74" y="45" width="8" height="10" rx="2" fill="#64748b" />
+                <!-- Head -->
+                <rect x="25" y="20" width="50" height="55" rx="10" fill="#a78bfa" stroke="#6d28d9" stroke-width="3" />
+                <!-- Hair messy -->
+                <path d="M25 20 Q50 5 75 20" fill="none" stroke="#6d28d9" stroke-width="4" />
+                <!-- Eyes (one big, one small) -->
+                <circle cx="40" cy="42" r="8" fill="#ffffff" stroke="#6d28d9" stroke-width="2" />
+                <circle cx="40" cy="42" r="3" fill="#1e1b4b" />
+                <circle cx="60" cy="42" r="11" fill="#ffffff" stroke="#6d28d9" stroke-width="2" />
+                <circle cx="60" cy="44" r="5" fill="#dc2626" />
+                <!-- Stitched Mouth -->
+                <line x1="35" y1="60" x2="65" y2="60" stroke="#6d28d9" stroke-width="3" />
+                <line x1="40" y1="55" x2="40" y2="65" stroke="#6d28d9" stroke-width="2" />
+                <line x1="50" y1="55" x2="50" y2="65" stroke="#6d28d9" stroke-width="2" />
+                <line x1="60" y1="55" x2="60" y2="65" stroke="#6d28d9" stroke-width="2" />
+                <!-- Shirt -->
+                <path d="M30 75 L70 75 L75 100 L25 100 Z" fill="#ea580c" stroke="#c2410c" stroke-width="2" />
+            </svg>`,
+            // Zombie #3 - Turquoise Brain-peaking Zombie
+            `<svg viewBox="0 0 100 100" class="w-full h-full">
+                <!-- Head -->
+                <rect x="25" y="25" width="50" height="50" rx="12" fill="#2dd4bf" stroke="#0f766e" stroke-width="3" />
+                <!-- Brain peaking out top -->
+                <path d="M35 25 C35 15 45 15 45 25 C45 15 55 15 55 25" fill="#f472b6" stroke="#db2777" stroke-width="2" />
+                <!-- Derpy eyes -->
+                <circle cx="42" cy="45" r="9" fill="#ffffff" stroke="#0f766e" stroke-width="2" />
+                <circle cx="44" cy="45" r="3" fill="#0f766e" />
+                <circle cx="58" cy="45" r="9" fill="#ffffff" stroke="#0f766e" stroke-width="2" />
+                <circle cx="56" cy="43" r="3" fill="#0f766e" />
+                <!-- Silly expression mouth -->
+                <path d="M45 60 Q50 55 55 60 Q50 68 45 60 Z" fill="#991b1b" stroke="#0f766e" stroke-width="2" />
+                <rect x="48" y="58" width="3" height="3" fill="#ffffff" />
+                <!-- Shirt -->
+                <path d="M30 75 L70 75 L82 100 L18 100 Z" fill="#e11d48" stroke="#be123c" stroke-width="2" />
+                <line x1="50" y1="75" x2="50" y2="100" stroke="#be123c" stroke-width="2" />
+            </svg>`
+        ];
+
+        // --- GAME STATE ---
+        let score = 0;
+        let timeRemaining = 120; // 120 seconds game timer
+        let gameTimerInterval = null;
+        let zombieLoops = []; // Array of active zombie timeout IDs
+        let gameActive = false;
+        let correctTally = 0;
+        let incorrectTally = 0;
+        let soundEnabled = true;
+
+        // --- SYNTHESIZED AUDIO (Web Audio API) ---
+        let audioCtx = null;
+        let musicGainNode = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        // Play positive beep sequence for correct hit
+        function playCorrectSound() {
+            if (!soundEnabled) return;
+            initAudio();
+            if (!audioCtx) return;
+
+            const osc1 = audioCtx.createOscillator();
+            const osc2 = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc1.type = 'sine';
+            osc2.type = 'triangle';
+            
+            osc1.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
+            osc1.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.08); // E5
+            osc1.frequency.setValueAtTime(880.00, audioCtx.currentTime + 0.16); // A5
+
+            osc2.frequency.setValueAtTime(261.63, audioCtx.currentTime); // C4
+            osc2.frequency.setValueAtTime(329.63, audioCtx.currentTime + 0.08); // E4
+            osc2.frequency.setValueAtTime(440.00, audioCtx.currentTime + 0.16); // A4
+
+            gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.005, audioCtx.currentTime + 0.35);
+
+            osc1.connect(gain);
+            osc2.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc1.start();
+            osc2.start();
+            osc1.stop(audioCtx.currentTime + 0.36);
+            osc2.stop(audioCtx.currentTime + 0.36);
+        }
+
+        // Play sour synth buzzer sound for incorrect hit
+        function playIncorrectSound() {
+            if (!soundEnabled) return;
+            initAudio();
+            if (!audioCtx) return;
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(180, audioCtx.currentTime);
+            osc.frequency.linearRampToValueAtTime(80, audioCtx.currentTime + 0.25);
+
+            gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.005, audioCtx.currentTime + 0.3);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.31);
+        }
+
+        // Fanfare for Win/Loss
+        function playFanfareSound(success = true) {
+            if (!soundEnabled) return;
+            initAudio();
+            if (!audioCtx) return;
+
+            const baseFreq = success ? 440 : 220;
+            const mult = success ? [1, 1.25, 1.5, 2] : [1, 0.9, 0.8, 0.6];
+            
+            mult.forEach((factor, index) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(baseFreq * factor, audioCtx.currentTime + index * 0.12);
+                
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime + index * 0.12);
+                gain.gain.exponentialRampToValueAtTime(0.005, audioCtx.currentTime + index * 0.12 + 0.25);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.start(audioCtx.currentTime + index * 0.12);
+                osc.stop(audioCtx.currentTime + index * 0.12 + 0.3);
+            });
+        }
+
+        // Procedural Synth Background Music Loop
+        function startBackgroundMusic() {
+            if (!soundEnabled) return;
+            initAudio();
+            if (!audioCtx) return;
+
+            stopBackgroundMusic();
+
+            musicGainNode = audioCtx.createGain();
+            musicGainNode.gain.setValueAtTime(0.03, audioCtx.currentTime); // Low background volume
+            musicGainNode.connect(audioCtx.destination);
+
+            const notes = [
+                261.63, 293.66, 329.63, 392.00, 440.00, // Octave 4: C4, D4, E4, G4, A4
+                523.25, 587.33, 659.25, 783.99, 880.00  // Octave 5: C5, D5, E5, G5, A5
+            ];
+
+            const rhythmicPattern = [
+                { noteIdx: 5, duration: 0.2 }, { noteIdx: 7, duration: 0.2 }, { noteIdx: 8, duration: 0.2 }, { noteIdx: 7, duration: 0.2 },
+                { noteIdx: 9, duration: 0.2 }, { noteIdx: 8, duration: 0.2 }, { noteIdx: 5, duration: 0.4 },
+                { noteIdx: 4, duration: 0.2 }, { noteIdx: 6, duration: 0.2 }, { noteIdx: 7, duration: 0.2 }, { noteIdx: 6, duration: 0.2 },
+                { noteIdx: 8, duration: 0.2 }, { noteIdx: 7, duration: 0.2 }, { noteIdx: 4, duration: 0.4 }
+            ];
+
+            let sequenceTime = audioCtx.currentTime + 0.2;
+
+            function scheduleNextMeasures() {
+                if (!gameActive || !soundEnabled) return;
+
+                while (sequenceTime < audioCtx.currentTime + 4.0) {
+                    rhythmicPattern.forEach(item => {
+                        const osc = audioCtx.createOscillator();
+                        const noteGain = audioCtx.createGain();
+                        
+                        osc.type = (Math.random() > 0.5) ? 'sine' : 'triangle';
+                        osc.frequency.setValueAtTime(notes[item.noteIdx], sequenceTime);
+
+                        noteGain.gain.setValueAtTime(0.0, sequenceTime);
+                        noteGain.gain.linearRampToValueAtTime(0.04, sequenceTime + 0.02);
+                        noteGain.gain.exponentialRampToValueAtTime(0.001, sequenceTime + item.duration - 0.02);
+
+                        osc.connect(noteGain);
+                        noteGain.connect(musicGainNode);
+
+                        osc.start(sequenceTime);
+                        osc.stop(sequenceTime + item.duration);
+
+                        sequenceTime += item.duration + 0.05; // Note duration + short gap
+                    });
+                }
+
+                if (gameActive) {
+                    const checkInterval = setTimeout(scheduleNextMeasures, 2000);
+                    zombieLoops.push(checkInterval);
+                }
+            }
+
+            scheduleNextMeasures();
+        }
+
+        function stopBackgroundMusic() {
+            if (musicGainNode) {
+                try {
+                    musicGainNode.disconnect();
+                } catch(e) {}
+                musicGainNode = null;
+            }
+        }
+
+        // --- SELECTORS ---
+        const startScreen = document.getElementById('start-screen');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const mainContainer = document.getElementById('main-container');
+        
+        const scoreDisplay = document.getElementById('score-display');
+        const timerDisplay = document.getElementById('timer-display');
+        const statCorrect = document.getElementById('stat-correct');
+        const statIncorrect = document.getElementById('stat-incorrect');
+
+        const finalScore = document.getElementById('final-score');
+        const finalCorrect = document.getElementById('final-correct');
+        const finalIncorrect = document.getElementById('final-incorrect');
+        const performanceFeedback = document.getElementById('performance-feedback');
+        
+        const btnStart = document.getElementById('btn-start');
+        const btnRestart = document.getElementById('btn-restart');
+        const btnSound = document.getElementById('btn-sound');
+        const soundIcon = document.getElementById('sound-icon');
+
+        const holeWrappers = document.querySelectorAll('.hole-wrapper');
+
+        // --- EVENT LISTENERS ---
+        btnStart.addEventListener('click', () => {
+            initAudio();
+            playFanfareSound(true);
+            startGame();
+        });
+
+        btnRestart.addEventListener('click', () => {
+            playFanfareSound(true);
+            startGame();
+        });
+
+        // Toggle sound configurations
+        btnSound.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            if (soundEnabled) {
+                soundIcon.className = "fa-solid fa-volume-high mr-2 text-amber-500";
+                if (gameActive) {
+                    startBackgroundMusic();
+                }
+            } else {
+                soundIcon.className = "fa-solid fa-volume-xmark mr-2 text-slate-500";
+                stopBackgroundMusic();
+            }
+        });
+
+        // Hook click/touch events on entire Hole Wrappers
+        holeWrappers.forEach(wrapper => {
+            wrapper.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                whack(wrapper);
+            });
+        });
+
+        // --- GAME CORE LOGIC ---
+
+        function startGame() {
+            // Reset state
+            score = 0;
+            timeRemaining = 120;
+            correctTally = 0;
+            incorrectTally = 0;
+            gameActive = true;
+
+            // Clear old loops
+            zombieLoops.forEach(clearTimeout);
+            zombieLoops = [];
+
+            // Update UI displays
+            scoreDisplay.textContent = score;
+            timerDisplay.textContent = timeRemaining;
+            statCorrect.textContent = correctTally;
+            statIncorrect.textContent = incorrectTally;
+
+            // Manage screens
+            startScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            mainContainer.classList.remove('shake');
+
+            // Reset wrappers and zombies
+            holeWrappers.forEach(wrapper => {
+                const zombie = wrapper.querySelector('.zombie');
+                const bubble = wrapper.querySelector('.zombie-speech-bubble');
+                
+                zombie.className = "zombie absolute bottom-0 w-28 h-32 md:w-32 md:h-36 flex flex-col items-center justify-end";
+                bubble.className = "zombie-speech-bubble opacity-0 scale-75 pointer-events-none absolute -top-14 left-1/2 transform -translate-x-1/2 w-40 sm:w-44 md:w-48 bg-slate-950 text-slate-100 text-[10px] sm:text-xs p-2 rounded-xl text-center font-bold bubble-glow border-2 border-purple-500 z-20 transition-all duration-300";
+                
+                setupRandomZombieDesign(zombie);
+            });
+
+            // Start clock countdown
+            startTimer();
+
+            // Spawn first wave of zombies
+            spawnZombieWave();
+
+            // Start background music loop
+            startBackgroundMusic();
+        }
+
+        function startTimer() {
+            if (gameTimerInterval) clearInterval(gameTimerInterval);
+            
+            gameTimerInterval = setInterval(() => {
+                if (!gameActive) return;
+                
+                timeRemaining--;
+                timerDisplay.textContent = timeRemaining;
+
+                // Near time-out warning visual cue (red border pulse)
+                if (timeRemaining <= 10) {
+                    document.getElementById('timer-box').classList.add('animate-pulse', 'border-rose-500', 'text-rose-500');
+                } else {
+                    document.getElementById('timer-box').classList.remove('animate-pulse', 'border-rose-500', 'text-rose-500');
+                }
+
+                if (timeRemaining <= 0) {
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        // Logic for spawning a continuous flow of randomized zombies
+        function spawnZombieWave() {
+            if (!gameActive) return;
+
+            const numberOfZombies = Math.floor(Math.random() * 3) + 1; // 1 to 3 zombies
+            const availableHoles = [0, 1, 2, 3, 4, 5];
+            
+            // Filter holes that are not currently occupied
+            const freeHoles = availableHoles.filter(holeIdx => {
+                const zombie = holeWrappers[holeIdx].querySelector('.zombie');
+                return !zombie.classList.contains('up');
+            });
+
+            // Shuffle free holes to randomize choice
+            freeHoles.sort(() => Math.random() - 0.5);
+
+            // Pop them up
+            for (let i = 0; i < Math.min(numberOfZombies, freeHoles.length); i++) {
+                const targetHoleIdx = freeHoles[i];
+                popZombie(targetHoleIdx);
+            }
+
+            // Game speed logic: gets faster over time
+            let baseDelay = 1800;
+            if (timeRemaining < 30) baseDelay = 1000;
+            else if (timeRemaining < 60) baseDelay = 1300;
+            else if (timeRemaining < 90) baseDelay = 1500;
+
+            const nextWaveDelay = baseDelay + Math.random() * 900;
+            
+            const waveTimeout = setTimeout(() => {
+                spawnZombieWave();
+            }, nextWaveDelay);
+
+            zombieLoops.push(waveTimeout);
+        }
+
+        // Setup the graphical presentation inside a zombie slot
+        function setupRandomZombieDesign(zombieElement) {
+            const randomDesign = ZOMBIE_SVGS[Math.floor(Math.random() * ZOMBIE_SVGS.length)];
+            
+            // Clean up old SVG elements
+            const existingSvgs = zombieElement.querySelectorAll('svg');
+            existingSvgs.forEach(svg => svg.remove());
+
+            // Add SVG to zombie element at the bottom
+            zombieElement.insertAdjacentHTML('beforeend', randomDesign);
+        }
+
+        function popZombie(holeIdx) {
+            if (!gameActive) return;
+
+            const wrapper = holeWrappers[holeIdx];
+            const zombie = wrapper.querySelector('.zombie');
+            const speechBubble = wrapper.querySelector('.zombie-speech-bubble');
+
+            // Pick Fact vs Opinion
+            const isFact = Math.random() > 0.45;
+            let statementText = "";
+
+            if (isFact) {
+                statementText = FACTS[Math.floor(Math.random() * FACTS.length)];
+                wrapper.dataset.isFact = "true";
+            } else {
+                statementText = OPINIONS[Math.floor(Math.random() * OPINIONS.length)];
+                wrapper.dataset.isFact = "false";
+            }
+
+            // Setup speech bubble styling for current wave
+            speechBubble.textContent = statementText;
+            speechBubble.className = "zombie-speech-bubble opacity-100 scale-100 absolute -top-14 left-1/2 transform -translate-x-1/2 w-40 sm:w-44 md:w-48 bg-slate-900 text-slate-100 text-[10px] sm:text-xs p-2 rounded-xl text-center font-bold bubble-glow border-2 border-purple-500 z-20 transition-all duration-300";
+
+            // Reset zombie look
+            zombie.classList.remove('whacked');
+            setupRandomZombieDesign(zombie);
+
+            // Pop UP!
+            zombie.classList.add('up');
+
+            // Stay duration of zombie
+            let stayDuration = 4500;
+            if (timeRemaining < 35) stayDuration = 2800;
+            else if (timeRemaining < 75) stayDuration = 3500;
+
+            const disappearTimeout = setTimeout(() => {
+                if (zombie.classList.contains('up') && !zombie.classList.contains('whacked')) {
+                    zombieDisappear(wrapper);
+                }
+            }, stayDuration);
+
+            zombieLoops.push(disappearTimeout);
+        }
+
+        function zombieDisappear(wrapper) {
+            const zombie = wrapper.querySelector('.zombie');
+            const speechBubble = wrapper.querySelector('.zombie-speech-bubble');
+            
+            zombie.classList.remove('up');
+            
+            // Slide bubble down and fade out immediately so it never stacks on top of others
+            speechBubble.classList.remove('opacity-100', 'scale-100');
+            speechBubble.classList.add('opacity-0', 'scale-75');
+        }
+
+        // Whack Action (triggered by wrapper press)
+        function whack(wrapper) {
+            const zombie = wrapper.querySelector('.zombie');
+            if (!gameActive || !zombie.classList.contains('up') || zombie.classList.contains('whacked')) return;
+
+            // Freeze further interaction for this zombie
+            zombie.classList.add('whacked');
+            zombie.classList.remove('up');
+
+            const isFact = wrapper.dataset.isFact === "true";
+            const bubble = wrapper.querySelector('.zombie-speech-bubble');
+
+            if (isFact) {
+                // CORRECT STRIKE
+                score += 10;
+                correctTally++;
+                bubble.className = "zombie-speech-bubble opacity-100 scale-100 absolute -top-14 left-1/2 transform -translate-x-1/2 w-40 sm:w-44 md:w-48 bg-emerald-500 text-white text-[10px] sm:text-xs p-2 rounded-xl text-center font-bold bubble-glow border-2 border-emerald-300 z-20 transition-all duration-300";
+                bubble.textContent = "+10 ข้อเท็จจริง! 🎉";
+                
+                playCorrectSound();
+                createHitEffect(wrapper, true);
+            } else {
+                // INCORRECT STRIKE
+                score = Math.max(0, score - 5);
+                incorrectTally++;
+                bubble.className = "zombie-speech-bubble opacity-100 scale-100 absolute -top-14 left-1/2 transform -translate-x-1/2 w-40 sm:w-44 md:w-48 bg-rose-500 text-white text-[10px] sm:text-xs p-2 rounded-xl text-center font-bold bubble-glow border-2 border-rose-300 z-20 transition-all duration-300";
+                bubble.textContent = "-5 ข้อคิดเห็น! ❌";
+
+                playIncorrectSound();
+                triggerScreenShake();
+                createHitEffect(wrapper, false);
+            }
+
+            // Auto transition bubble away shortly after whacking
+            setTimeout(() => {
+                bubble.classList.remove('opacity-100', 'scale-100');
+                bubble.classList.add('opacity-0', 'scale-75');
+            }, 800);
+
+            // Update scores
+            scoreDisplay.textContent = score;
+            statCorrect.textContent = correctTally;
+            statIncorrect.textContent = incorrectTally;
+        }
+
+        // Particle explosion / sparkles
+        function createHitEffect(wrapperElement, isSuccess) {
+            const effectContainer = document.createElement('div');
+            effectContainer.className = "absolute inset-0 pointer-events-none flex items-center justify-center z-30";
+            
+            if (isSuccess) {
+                effectContainer.innerHTML = `
+                    <div class="hit-effect text-3xl text-yellow-400 font-extrabold flex space-x-2 animate-ping">
+                        <i class="fa-solid fa-star"></i>
+                        <i class="fa-solid fa-circle-plus"></i>
+                        <i class="fa-solid fa-star"></i>
+                    </div>
+                `;
+            } else {
+                effectContainer.innerHTML = `
+                    <div class="hit-effect text-4xl text-rose-600 font-extrabold animate-bounce">
+                        <i class="fa-solid fa-circle-xmark"></i>
+                    </div>
+                `;
+            }
+
+            wrapperElement.appendChild(effectContainer);
+            setTimeout(() => {
+                effectContainer.remove();
+            }, 450);
+        }
+
+        function triggerScreenShake() {
+            mainContainer.classList.add('shake');
+            setTimeout(() => {
+                mainContainer.classList.remove('shake');
+            }, 400);
+        }
+
+        function endGame() {
+            gameActive = false;
+            clearInterval(gameTimerInterval);
+            zombieLoops.forEach(clearTimeout);
+
+            // Stop background music loop
+            stopBackgroundMusic();
+
+            // Hide remaining active zombies and bubbles
+            holeWrappers.forEach(wrapper => {
+                const zombie = wrapper.querySelector('.zombie');
+                const bubble = wrapper.querySelector('.zombie-speech-bubble');
+                zombie.classList.remove('up');
+                bubble.className = "zombie-speech-bubble opacity-0 scale-75 pointer-events-none absolute -top-14 left-1/2 transform -translate-x-1/2 w-40 sm:w-44 md:w-48 bg-slate-950 text-slate-100 text-[10px] sm:text-xs p-2 rounded-xl text-center font-bold bubble-glow border-2 border-purple-500 z-20 transition-all duration-300";
+            });
+
+            // Feed results into Game Over Card
+            finalScore.textContent = score;
+            finalCorrect.textContent = correctTally + " ครั้ง";
+            finalIncorrect.textContent = incorrectTally + " ครั้ง";
+
+            // Customized review feedback
+            let feedback = "";
+            if (score >= 120) {
+                feedback = "👑 ยอดเยี่ยมระดับปรมาจารย์! น้องๆ แยกแยะข้อเท็จจริงและข้อคิดเห็นได้แม่นยำรวดเร็วที่สุด ซอมบี้พ่ายแพ้หมดคาบเรียนเลย!";
+                playFanfareSound(true);
+            } else if (score >= 60) {
+                feedback = "⭐️ เก่งมากๆ เลยครับ! สามารถแยกแยะความแตกต่างระหว่างข้อเท็จจริงและข้อคิดเห็นได้ดีมาก ลองท้าทายตนเองสะสมคะแนนเพิ่มขึ้นรอบหน้ากันนะ!";
+                playFanfareSound(true);
+            } else if (score > 0) {
+                feedback = "👍 ทำงานได้ดี! น้องเข้าใจความหมายพื้นฐานแล้ว แต่อาจจะต้องระมัดระวังประโยคที่เป็นความรู้สึกหรือความคิดเห็นเพิ่มอีกนิดหน่อยนะ!";
+                playFanfareSound(true);
+            } else {
+                feedback = "🧟 ไม่เป็นไรนะเพื่อนๆ! ลองพยายามคลิกเฉพาะ 'ข้อเท็จจริง' (ข้อมูลที่เป็นจริง พิสูจน์ได้) หลีกเลี่ยงความคิดเห็นดูนะ ลองเล่นใหม่อีกครั้งเพื่อชัยชนะ!";
+                playFanfareSound(false);
+            }
+
+            performanceFeedback.textContent = feedback;
+            gameOverScreen.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
+
